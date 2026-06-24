@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tip Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+  .card { background: #fff; border-radius: 16px; border: 1px solid #e5e5e2; padding: 2rem; width: 100%; max-width: 480px; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 1.5rem; }
+  .section-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 13px; color: #555; }
+  input[type="text"], input[type="number"] {
+    border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; font-size: 14px;
+    font-family: inherit; background: #fafafa; color: #1a1a1a; outline: none; width: 100%;
+  }
+  input:focus { border-color: #aaa; background: #fff; }
+  .divider { height: 1px; background: #efefed; margin: 1.25rem 0; }
+  .col-headers { display: grid; grid-template-columns: 1fr 1fr 28px; gap: 8px; margin-bottom: 4px; }
+  .col-header { font-size: 12px; color: #888; }
+  .emp-row { display: grid; grid-template-columns: 1fr 1fr 28px; gap: 8px; align-items: center; margin-bottom: 7px; }
+  .remove-btn { background: none; border: none; cursor: pointer; color: #bbb; font-size: 20px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .remove-btn:hover { color: #555; }
+  .add-btn { background: none; border: 1px solid #ddd; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-size: 13px; color: #555; font-family: inherit; margin-top: 6px; }
+  .add-btn:hover { background: #f5f5f3; }
+  .calc-btn { width: 100%; background: #1a1a1a; color: #fff; border: none; border-radius: 8px; padding: 11px; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; margin-top: 1.25rem; }
+  .calc-btn:hover { background: #333; }
+  .error { font-size: 13px; color: #c0392b; margin-top: 8px; display: none; }
+  .results { margin-top: 1.5rem; border-top: 1px solid #efefed; padding-top: 1.5rem; display: none; }
+  .rate-line { font-size: 12px; color: #888; margin-bottom: 12px; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; background: #f8f8f6; margin-bottom: 6px; }
+  .result-name { font-size: 14px; font-weight: 500; }
+  .result-detail { font-size: 12px; color: #888; margin-top: 2px; }
+  .result-amount { font-size: 16px; font-weight: 600; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; border: 1px solid #ddd; margin-top: 6px; }
+  .total-label { font-size: 14px; font-weight: 500; }
+  .total-amount { font-size: 16px; font-weight: 600; }
+  .period-field { margin-bottom: 1.25rem; }
+  .period-field label { font-size: 13px; color: #555; display: block; margin-bottom: 4px; }
+  .period-field input { width: 100%; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Tip calculator</h1>
+
+  <div class="period-field">
+    <label>Pay period</label>
+    <input type="text" id="period" placeholder="e.g. 6/11–6/24" />
+  </div>
+
+  <div class="input-row">
+    <div class="field">
+      <label>Total tips ($)</label>
+      <input type="number" id="totalTips" placeholder="e.g. 2376.07" step="0.01" min="0" />
+    </div>
+    <div class="field">
+      <label>Total tip hours</label>
+      <input type="number" id="totalHours" placeholder="e.g. 188.68" step="0.01" min="0" />
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <p class="section-label">Employees</p>
+
+  <div class="col-headers">
+    <span class="col-header">Name</span>
+    <span class="col-header">Hours</span>
+    <span class="col-header"></span>
+  </div>
+  <div id="employees"></div>
+
+  <button class="add-btn" onclick="addEmployee()">+ Add employee</button>
+  <button class="calc-btn" onclick="calculate()">Calculate</button>
+  <div id="error" class="error"></div>
+
+  <div id="results" class="results">
+    <div class="rate-line" id="rateDisplay"></div>
+    <div id="resultRows"></div>
+    <div class="total-row">
+      <span class="total-label">Total</span>
+      <span class="total-amount" id="totalDisplay"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  let employees = [
+    { name: 'Quinn', hours: '' },
+    { name: 'Kai', hours: '' },
+    { name: 'Mack', hours: '' },
+    { name: 'Sylvie', hours: '' }
+  ];
+
+  function renderEmployees() {
+    const c = document.getElementById('employees');
+    c.innerHTML = '';
+    employees.forEach((emp, i) => {
+      const row = document.createElement('div');
+      row.className = 'emp-row';
+      row.innerHTML = `
+        <input type="text" value="${emp.name}" placeholder="Name" oninput="employees[${i}].name=this.value" />
+        <input type="number" value="${emp.hours}" placeholder="Hours" step="0.01" min="0" oninput="employees[${i}].hours=this.value" />
+        <button class="remove-btn" onclick="removeEmployee(${i})" title="Remove">×</button>
+      `;
+      c.appendChild(row);
+    });
+  }
+
+  function addEmployee() {
+    employees.push({ name: '', hours: '' });
+    renderEmployees();
+  }
+
+  function removeEmployee(i) {
+    if (employees.length <= 1) return;
+    employees.splice(i, 1);
+    renderEmployees();
+  }
+
+  function calculate() {
+    const totalTips = parseFloat(document.getElementById('totalTips').value);
+    const totalHours = parseFloat(document.getElementById('totalHours').value);
+    const errEl = document.getElementById('error');
+
+    if (isNaN(totalTips) || isNaN(totalHours) || totalHours <= 0) {
+      errEl.textContent = 'Please enter valid total tips and total hours.';
+      errEl.style.display = 'block';
+      document.getElementById('results').style.display = 'none';
+      return;
+    }
+    for (let e of employees) {
+      if (!e.name.trim() || isNaN(parseFloat(e.hours))) {
+        errEl.textContent = 'Please fill in a name and hours for every employee.';
+        errEl.style.display = 'block';
+        document.getElementById('results').style.display = 'none';
+        return;
+      }
+    }
+    errEl.style.display = 'none';
+
+    const rate = totalTips / totalHours;
+    document.getElementById('rateDisplay').textContent = `Tip rate: $${rate.toFixed(4)}/hr`;
+
+    const rows = document.getElementById('resultRows');
+    rows.innerHTML = '';
+    let runningTotal = 0;
+
+    employees.forEach((emp, i) => {
+      const hrs = parseFloat(emp.hours);
+      const pct = (hrs / totalHours) * 100;
+      let amount;
+      if (i === employees.length - 1) {
+        amount = Math.round((totalTips - runningTotal) * 100) / 100;
+      } else {
+        amount = Math.round((hrs / totalHours) * totalTips * 100) / 100;
+        runningTotal += amount;
+      }
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.innerHTML = `
+        <div>
+          <div class="result-name">${emp.name}</div>
+          <div class="result-detail">${hrs} hrs · ${pct.toFixed(2)}%</div>
+        </div>
+        <div class="result-amount">$${amount.toFixed(2)}</div>
+      `;
+      rows.appendChild(row);
+    });
+
+    document.getElementById('totalDisplay').textContent = `$${totalTips.toFixed(2)}`;
+    document.getElementById('results').style.display = 'block';
+  }
+
+  renderEmployees();
+</script>
+</body>
+</html>
